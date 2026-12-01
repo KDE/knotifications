@@ -24,6 +24,7 @@
 #include <config-knotifications.h>
 
 #include <QGuiApplication>
+#include <QPointer>
 
 #include <QStringList>
 #include <QUrl>
@@ -386,11 +387,20 @@ void KNotification::setUrgency(Urgency urgency)
 
 void KNotification::activate(const QString &actionId)
 {
+    // Emitting activated() enters application code, which may close and delete this notification.
+    QPointer<KNotification> notificationGuard(this);
+
     if (d->defaultAction && actionId == QLatin1String("default")) {
         Q_EMIT d->defaultAction->activated();
+        if (!notificationGuard) {
+            return;
+        }
     }
 
     for (KNotificationAction *action : std::as_const(d->actions)) {
+        if (!notificationGuard) {
+            return;
+        }
         if (action->id() == actionId) {
             Q_EMIT action->activated();
         }

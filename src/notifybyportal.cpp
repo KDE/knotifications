@@ -27,6 +27,7 @@
 #include <QIcon>
 #include <QMap>
 #include <QPointer>
+#include <QUuid>
 
 #include <KConfigGroup>
 
@@ -47,6 +48,7 @@ public:
 
     NotifyByPortalPrivate(NotifyByPortal *parent)
         : dbusServiceExists(false)
+        , appInstanceId(QUuid::createUuid())
         , q(parent)
     {
     }
@@ -83,6 +85,13 @@ public:
      * we use only ids, this is for fast KNotifications lookup
      */
     QHash<uint, QPointer<KNotification>> portalNotifications;
+
+    /*
+     * Holds a unique ID for this execution of the app.
+     * Otherwise, killing and restarting the app might have the portal
+     * try to update previous IDs we didn't know about.
+     */
+    QUuid appInstanceId;
 
     /*
      * Holds the id that will be assigned to the next notification source
@@ -228,9 +237,26 @@ static QString activationToken(const QVariantList &parameter)
     return {};
 }
 
-void NotifyByPortal::onPortalNotificationActionInvoked(const QString &id, const QString &action, const QVariantList &parameter)
+void NotifyByPortal::onPortalNotificationActionInvoked(const QString &portalId, const QString &action, const QVariantList &parameter)
 {
-    auto iter = d->portalNotifications.find(id.toUInt());
+    const QStringList parts = portalId.split(QLatin1Char('@'));
+    if (parts.size() != 2) {
+        qCWarning(LOG_KNOTIFICATIONS) << "Received invalid action invocation:" << portalId;
+        return;
+    }
+
+    if (QUuid::fromString(parts.constFirst()) != d->appInstanceId) {
+        return;
+    }
+
+    bool ok;
+    const uint id = parts.constLast().toUInt(&ok);
+    if (!ok) {
+        qCWarning(LOG_KNOTIFICATIONS) << "Failed to parse" << parts.constLast() << "to uint";
+        return;
+    }
+
+    auto iter = d->portalNotifications.find(id);
     if (iter == d->portalNotifications.end()) {
         return;
     }
@@ -358,10 +384,11 @@ bool NotifyByPortalPrivate::sendNotificationToPortal(KNotification *notification
     portalArgs.insert(QStringLiteral("body"), text);
     portalArgs.insert(QStringLiteral("buttons"), QVariant::fromValue<QList<QVariantMap>>(buttons));
 
+    const QString instancePrefix = appInstanceId.toString(QUuid::WithoutBraces) + QLatin1Char('@');
     if (updateId) {
-        args.append(QString::number(*updateId));
+        args.append(QString(instancePrefix + QString::number(*updateId)));
     } else {
-        args.append(QString::number(nextId));
+        args.append(QString(instancePrefix + QString::number(nextId)));
     }
     args.append(portalArgs);
 
@@ -392,7 +419,7 @@ void NotifyByPortalPrivate::closePortalNotification(KNotification *notification)
                                                     QString::fromLatin1(portalDbusPath),
                                                     QString::fromLatin1(portalDbusInterfaceName),
                                                     QStringLiteral("RemoveNotification"));
-    m.setArguments({QString::number(id)});
+    m.setArguments({QString(appInstanceId.toString() + QLatin1Char('@') + QString::number(id))});
 
     // send(..) does not block
     bool queued = QDBusConnection::sessionBus().send(m);

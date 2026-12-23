@@ -12,6 +12,6 @@ target_link_libraries(knotificationqmlplugin PRIVATE
     Qt6::Qml
 )
 
-ecm_finalize_qml_module(knotificationqmlplugin)
+ecm_finalize_qml_module(knotificationqmlplugin EXPORT KF6NotificationsTargets)
 
 ecm_generate_qdoc(knotificationqmlplugin knotificationsqml.qdocconf)

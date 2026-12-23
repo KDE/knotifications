@@ -24,7 +24,7 @@ using namespace Qt::Literals;
     if (!QStandardPaths::locate(QStandardPaths::GenericDataLocation, "knotifications6/"_L1 + appName + ".notifyrc"_L1).isEmpty()) {
         return true;
     }
-#ifdef Q_OS_ANDROID
+#if defined(Q_OS_ANDROID) || defined(Q_OS_IOS)
     // on platforms where the system doesn't read notifyrc files bundling them as Qt resources is good enough'
     if (QFileInfo::exists(":/knotifications6/"_L1 + appName + ".notifyrc"_L1)) {
         return true;
@@ -33,7 +33,7 @@ using namespace Qt::Literals;
     return false;
 }
 
-#ifndef Q_OS_ANDROID
+#if !defined(Q_OS_ANDROID) && !defined(Q_OS_IOS)
 struct {
     bool initialized : 1 = false;
     bool hasSystemSettingsUri : 1 = false;
@@ -72,6 +72,8 @@ bool KNotificationConfiguration::isAvailable()
 {
 #ifdef Q_OS_ANDROID
     return hasNotifyRcFile(QCoreApplication::applicationName());
+#elif defined(Q_OS_IOS)
+    return false;
 #else
     detectCapabilities();
     return s_capabilities.hasSystemSettingsUri || s_capabilities.hasKcm;
@@ -82,6 +84,8 @@ void KNotificationConfiguration::show()
 {
 #ifdef Q_OS_ANDROID
     QJniObject::callStaticMethod<void>("org/kde/knotifications/KNotificationConfiguration", "show", QNativeInterface::QAndroidApplication::context());
+#elif defined(O_OS_IOS)
+    return;
 #else
     detectCapabilities();
     if (s_capabilities.hasSystemSettingsUri) {

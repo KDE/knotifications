@@ -9,7 +9,7 @@
 #ifndef KNOTIFICATIONMANAGER_H
 #define KNOTIFICATIONMANAGER_H
 
-#include <knotification.h>
+#include "knotification.h"
 
 #include <memory>
 

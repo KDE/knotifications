@@ -95,6 +95,7 @@ NotifyBySnore::NotifyBySnore(QObject *parent)
             switch (SnoreToastActions::getAction(w_action)) {
             case SnoreToastActions::Actions::Clicked:
                 qCDebug(LOG_KNOTIFICATIONS) << "User clicked on the toast.";
+                Q_EMIT actionInvoked(responseNotificationId, QStringLiteral("default"));
                 break;
 
             case SnoreToastActions::Actions::Hidden:

@@ -14,6 +14,7 @@
 #include <QJniEnvironment>
 
 #include <QBuffer>
+#include <QGuiApplication>
 #include <QIcon>
 
 using namespace Qt::Literals;
@@ -98,8 +99,11 @@ KNotificationData NotifyByAndroid::createAndroidNotification(KNotification *noti
         n.setField("group", notification->eventId());
     }
 
+    // Loading icons aborts without a QGuiApplication
+    const bool canLoadIcons = qobject_cast<QGuiApplication *>(QCoreApplication::instance());
+
     // icon
-    {
+    if (canLoadIcons) {
         QPixmap pixmap;
         if (!notification->iconName().isEmpty()) {
             const auto icon = QIcon::fromTheme(notification->iconName());
@@ -115,7 +119,7 @@ KNotificationData NotifyByAndroid::createAndroidNotification(KNotification *noti
     }
 
     // (symbolic) application icon
-    {
+    if (canLoadIcons) {
         QPixmap pixmap;
         const auto appIconHint = notification->hints().value("x-kde-symbolic-app-icon"_L1);
         if (appIconHint.typeId() == QMetaType::QString) {

@@ -9,6 +9,7 @@
 #include "knotifyconfig.h"
 #include "debug_p.h"
 
+#include <QGuiApplication>
 #include <QIcon>
 #include <QDebug>
 #include <QPointer>
@@ -153,7 +154,10 @@ void NotifyByMacOSNotificationCenter::notify(KNotification *notification, const 
         internalNotificationId, @"internalId", nil];
     osxNotification.informativeText = text;
 
-    if (notification->pixmap().isNull()) {
+    // Loading icons aborts without a QGuiApplication
+    if (!qobject_cast<QGuiApplication *>(QCoreApplication::instance())) {
+        osxNotification.contentImage = nil;
+    } else if (notification->pixmap().isNull()) {
         QIcon notificationIcon = QIcon::fromTheme(notification->iconName());
         if (!notificationIcon.isNull()) {
             osxNotification.contentImage = [[NSImage alloc]

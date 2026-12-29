@@ -69,7 +69,8 @@ ca_context *NotifyByAudio::context()
         return nullptr;
     }
 
-    QString desktopFileName = QGuiApplication::desktopFileName();
+    // A property of QGuiApplication, and set by KAboutData on a QCoreApplication
+    QString desktopFileName = qApp->property("desktopFileName").toString();
     // handle apps which set the desktopFileName property with filename suffix,
     // due to unclear API dox (https://bugreports.qt.io/browse/QTBUG-75521)
     if (desktopFileName.endsWith(QLatin1String(".desktop"))) {

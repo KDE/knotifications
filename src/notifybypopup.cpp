@@ -273,7 +273,8 @@ bool NotifyByPopup::sendNotificationToServer(KNotification *notification, const 
         hintsMap[QStringLiteral("x-kde-skipGrouping")] = 1;
     }
 
-    QString desktopFileName = QGuiApplication::desktopFileName();
+    // A property of QGuiApplication, and set by KAboutData on a QCoreApplication
+    QString desktopFileName = qApp->property("desktopFileName").toString();
     if (!desktopFileName.isEmpty()) {
         // handle apps which set the desktopFileName property with filename suffix,
         // due to unclear API dox (https://bugreports.qt.io/browse/QTBUG-75521)

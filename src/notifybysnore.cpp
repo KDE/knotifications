@@ -16,6 +16,8 @@
 
 #include <snoretoastactions.h>
 
+#include <utility>
+
 /*
  * On Windows a shortcut to your app is needed to be installed in the Start Menu
  * (and subsequently, registered with the OS) in order to show notifications.
@@ -165,13 +167,22 @@ void NotifyBySnore::notifyDeferred(KNotification *notification)
 {
     m_notifications.insert(notification->id(), notification);
 
-    const QString notificationTitle = ((!notification->title().isEmpty()) ? notification->title() : qApp->applicationDisplayName());
+    QString notificationTitle = notification->title();
+    QString notificationText = stripRichText(notification->text());
+    // SnoreToast does not show notifications without a title or text
+    if (notificationText.isEmpty()) {
+        notificationText = std::exchange(notificationTitle, QString());
+    }
+    if (notificationTitle.isEmpty()) {
+        notificationTitle = qApp->applicationDisplayName();
+    }
+
     QStringList snoretoastArgsList{QStringLiteral("-id"),
                                    QString::number(notification->id()),
                                    QStringLiteral("-t"),
                                    notificationTitle,
                                    QStringLiteral("-m"),
-                                   stripRichText(notification->text()),
+                                   notificationText,
                                    QStringLiteral("-appID"),
                                    qApp->applicationName(),
                                    QStringLiteral("-pid"),
